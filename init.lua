@@ -110,7 +110,19 @@ do
   vim.o.number = true
   -- You can also add relative line numbers, to help with jumping.
   --  Experiment for yourself to see if you like it!
-  -- vim.o.relativenumber = true
+  vim.o.relativenumber = true
+
+  -- Disable arrow keys in Normal mode
+  vim.keymap.set('n', '<Up>', '<Nop>')
+  vim.keymap.set('n', '<Down>', '<Nop>')
+  vim.keymap.set('n', '<Left>', '<Nop>')
+  vim.keymap.set('n', '<Right>', '<Nop>')
+
+  -- Disable arrow keys in Insert mode
+  vim.keymap.set('i', '<Up>', '<Nop>')
+  vim.keymap.set('i', '<Down>', '<Nop>')
+  vim.keymap.set('i', '<Left>', '<Nop>')
+  vim.keymap.set('i', '<Right>', '<Nop>')
 
   -- Enable mouse mode, can be useful for resizing splits for example!
   vim.o.mouse = 'a'
@@ -376,6 +388,66 @@ do
     },
   }
 
+  -- Rocq: Coqtail for syntax/indentation only, vsrocq.nvim for interaction
+  vim.g.loaded_coqtail = 1
+  vim.g.coqtail_supported = 0  
+
+  vim.pack.add {
+    gh 'whonore/Coqtail',
+    gh 'tomtomjhj/vsrocq.nvim',
+  }
+
+  local function rocq_keymaps(bufnr)
+  local function map(lhs, rhs, desc)
+    vim.keymap.set('n', lhs, rhs, { buffer = bufnr, desc = 'Rocq: ' .. desc })
+  end
+  local function cmd(sub)
+    return '<Cmd>VsRocq ' .. sub .. '<CR>'
+  end
+  local function query(sub)
+    return function()
+      vim.cmd('VsRocq ' .. sub .. ' ' .. vim.fn.expand('<cword>'))
+    end
+  end
+
+  -- Stepping
+  map('<leader>c.', function()
+    require('which-key').show { keys = '<leader>c', loop = true }
+  end, 'proof mode (sticky)')
+
+  map('<leader>cj', cmd('stepForward'), 'step forward')
+  map('<leader>ck', cmd('stepBackward'), 'step backward')
+  map('<leader>cl', cmd('interpretToPoint'), 'check to cursor')
+  map('<leader>cG', cmd('interpretToEnd'), 'check to end')
+
+  -- Proof mode
+  map('<leader>cm', cmd('manual'), 'manual mode')
+  map('<leader>cM', cmd('continuous'), 'continuous mode')
+
+  -- Panels
+  map('<leader>cr', cmd('panels'), 'open panels')
+
+  -- Queries on the word under the cursor
+  map('<leader>ch', query('check'), 'Check')
+  map('<leader>cp', query('print'), 'Print')
+  map('<leader>ca', query('about'), 'About')
+  map('<leader>cs', query('search'), 'Search')
+  map('<leader>cf', query('locate'), 'Locate')
+
+  -- Errors
+  map('<leader>cE', function()
+    vim.diagnostic.jump { count = 1, severity = vim.diagnostic.severity.ERROR }
+  end, 'next error')
+end
+
+require('vsrocq').setup {
+  lsp = {
+    on_attach = function(_, bufnr)
+      rocq_keymaps(bufnr)
+    end,
+  },
+}
+
   -- [[ Colorscheme ]]
   -- You can easily change to a different colorscheme.
   -- Change the name of the colorscheme plugin below, and then
@@ -394,6 +466,13 @@ do
   -- Like many other themes, this one has different styles, and you could load
   -- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
   vim.cmd.colorscheme 'tokyonight-night'
+
+  vim.pack.add { { src = "https://github.com/catppuccin/nvim", name = "catppuccin" } }
+  require("catppuccin").setup {
+    flavour = "latte"
+  }
+
+  -- vim.cmd.colorscheme "catppuccin-nvim"
 
   -- Highlight todo, notes, etc in comments
   vim.pack.add { gh 'folke/todo-comments.nvim' }
@@ -702,6 +781,7 @@ do
     --
     -- But for many setups, the LSP (`ts_ls`) will work just fine
     -- ts_ls = {},
+    tinymist = { settings = { exportPdf = 'onSave' } },
 
     stylua = {}, -- Used to format Lua code
 
@@ -979,5 +1059,12 @@ do
   -- require 'custom.plugins'
 end
 
+vim.lsp.enable 'ocamllsp'
+vim.diagnostic.config {
+  virtual_text = { source = 'if_many', spacing = 2 },
+  underline = true,
+  severity_sort = true,
+  float = { border = 'rounded', source = 'if_many' },
+}
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
